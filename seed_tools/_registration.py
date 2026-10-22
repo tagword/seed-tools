@@ -52,9 +52,11 @@ from seed_tools.hub import hub_send, hub_send_def
 from seed_tools.team import (
     call_agent, call_agent_tool_def,
     dispatch, dispatch_tool_def,
+    list_agents, list_agents_tool_def,
     parallel, parallel_tool_def,
 )
 from seed_tools.git import git_handler
+from seed_tools.a2a import a2a_def, a2a_tool
 from seed_tools.vision import (
     vision_analyze,
     vision_analyze_def,
@@ -212,6 +214,8 @@ def setup_builtin_tools():
     registry.register(call_agent_tool_def, call_agent)
     registry.register(dispatch_tool_def, dispatch)
     registry.register(parallel_tool_def, parallel)
+    registry.register(a2a_def, a2a_tool)
+    registry.register(list_agents_tool_def, list_agents)
     
     # Browser tools
     registry.register(browser_status_def, browser_status)
