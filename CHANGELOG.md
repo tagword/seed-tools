@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.9 (2026-10-22)
+
+- fix(self_reflect): **单槽覆盖导致反思静默丢失**
+  - `log_experience(task_id="self_reflect")` 恒定写同一文件名，任一 agent/session
+    调用都会覆盖上一个写入者。实测：default agent 的全局反思被 agent0 的
+    newshub 日报任务覆盖，且无备份
+  - 现在写入前把上一份归档到 `memory/reflections/<时间戳>-<session>.md`，
+    保留最近 30 份
+  - `self_reflect.md` 本身仍是最新一份 —— **审计契约不变**
+  - 归档目录在 `experiences/` 之外，不增加经验文件计数（避免被误判为污染）；
+    内容相同则跳过（幂等）；归档失败不阻断反思写入
+
 ## 1.0.8 (2026-10-22)
 
 - fix(patch): `apply_patch` 三个真实缺陷——此前会**静默损坏文件**
