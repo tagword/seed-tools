@@ -68,6 +68,8 @@ call_agent_tool_def = Tool(
     description=(
         "Call another agent with a task and wait for its result synchronously. "
         "Use when you need a specialist agent to complete a sub-task. "
+        "If you don't know which agent ids exist, call list_agents first "
+        "(or the user may have named an agent explicitly). "
         "Returns the agent's response text."
     ),
     parameters={
@@ -138,6 +140,7 @@ dispatch_tool_def = Tool(
         "Dispatch multiple tasks to agents in sequential or parallel mode. "
         "Sequential: execute one by one, stop on first error. "
         "Parallel: execute all concurrently. "
+        "If you don't know which agent ids exist, call list_agents first. "
         "Returns a JSON array of per-agent results."
     ),
     parameters={
@@ -210,5 +213,60 @@ parallel_tool_def = Tool(
         },
     },
     returns="string: JSON-encoded results array",
+    category="team",
+)
+
+
+# ── list_agents ──
+
+async def list_agents() -> str:
+    """List all agents currently registered and callable via team tools.
+
+    Use this *before* call_agent/dispatch when you are unsure which agent ids
+    exist, or when the user refers to an agent by role ("让工程师 agent 看看")
+    and you need to map that to a concrete id.
+
+    Returns:
+        JSON array of ``{"agent_id", "source"}`` objects, plus a hint when empty.
+    """
+    handles = AgentRegistry.list()
+    if not handles:
+        return json.dumps(
+            {
+                "agents": [],
+                "hint": (
+                    "当前没有已注册的 agent。请确认服务已启动（启动时会自动注册"
+                    "磁盘上的 agent），或让用户先在 WebUI 的 Agent 页创建。"
+                ),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    items = []
+    for aid, handle in sorted(handles.items()):
+        meta = getattr(handle, "metadata", None) or {}
+        items.append({
+            "agent_id": aid,
+            "source": meta.get("source", "unknown"),
+            "description": meta.get("description", ""),
+        })
+    return json.dumps(
+        {"agents": items, "count": len(items)},
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
+list_agents_tool_def = Tool(
+    name="list_agents",
+    description=(
+        "List all agents that can be called via call_agent / dispatch / parallel. "
+        "Use this first when you don't know which agent ids exist, or to map a "
+        "role mentioned by the user (e.g. 'the engineer agent') to a concrete id. "
+        "Returns a JSON array of {agent_id, source, description}."
+    ),
+    parameters={},
+    returns="string: JSON array of registered agents",
     category="team",
 )

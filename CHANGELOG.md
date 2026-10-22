@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.7 (2026-10-22)
+
+- feat(a2a): 新增 `a2a` 工具（分类 `agent`）——调用外部 A2A Agent
+  - `action`: `send` / `stream` / `get` / `cancel` / `discover`
+  - 协议实现由宿主提供，工具层延迟导入，`seed-toolbox` 保持零反向依赖
+  - 流式按 A2A `append` 语义处理：增量片段拼接、全量快照覆盖
+    （此前一律拼接会导致内容重复）
+  - token 走 `CODEAGENT_A2A_TOKEN` 环境变量，不硬编码
+
 ## 1.0.6 (2026-08-27)
 
 - fix(cron): apply/reload handler 返回真实 reload 结果（此前吞掉失败，UI 误判成功）+ 去掉重复 Tool import
