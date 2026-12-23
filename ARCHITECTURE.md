@@ -98,6 +98,7 @@ setup_builtin_tools(registry)  # 注册所有内置工具
 | **团队** | call_agent, dispatch, parallel, hub_send | 多 Agent 协作 |
 | **记忆** | memory_search, self_reflect | 长期记忆 |
 | **MCP** | mcp_call, mcp_skill, mcp_list_skills | MCP 扩展协议 |
+| **会话间** | session_list, session_message, session_status, session_cancel | 跨会话列目录/发消息/续等状态/取消（同步拿到目标会话结果） |
 | **定时** | seed_cron_path, seed_cron_reload, seed_cron_apply | 定时任务管理 |
 | **杂项** | echo, calculate, counter, whoami, tool_search | 通用工具 |
 
