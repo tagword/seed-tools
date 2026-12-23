@@ -55,6 +55,16 @@ from seed_tools.team import (
     list_agents, list_agents_tool_def,
     parallel, parallel_tool_def,
 )
+from seed_tools.session_tools import (
+    session_cancel,
+    session_cancel_def,
+    session_list,
+    session_list_def,
+    session_message,
+    session_message_def,
+    session_status,
+    session_status_def,
+)
 from seed_tools.git import git_handler
 from seed_tools.a2a import a2a_def, a2a_tool
 from seed_tools.vision import (
@@ -216,6 +226,12 @@ def setup_builtin_tools():
     registry.register(parallel_tool_def, parallel)
     registry.register(a2a_def, a2a_tool)
     registry.register(list_agents_tool_def, list_agents)
+
+    # Session-level messaging (host-injected session bus)
+    registry.register(session_list_def, session_list)
+    registry.register(session_message_def, session_message)
+    registry.register(session_status_def, session_status)
+    registry.register(session_cancel_def, session_cancel)
     
     # Browser tools
     registry.register(browser_status_def, browser_status)
