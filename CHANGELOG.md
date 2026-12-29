@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.10 (2026-12-29)
+
+- feat(session-tools): 新增 `session_list` / `session_message` / `session_status` / `session_cancel` 四个会话间消息工具
+  - 工具只做参数透传 + `chat_ctx` / `session_bus` 检查，执行由宿主注册的 `SessionBus` 实现
+  - `seed_tools/session_tools.py` + `_registration.py` 注册；README / ARCHITECTURE 工具表同步
+
 ## 1.0.9 (2026-10-22)
 
 - fix(self_reflect): **单槽覆盖导致反思静默丢失**
