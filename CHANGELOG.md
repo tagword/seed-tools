@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.11 (2026-12-29)
+
+- fix(deps): 补上 `seed-kernel` 版本下限 `>=1.0.25`
+  - `session_tools.py` 引用的 `seed.core.agent_context.get_active_chat_ctx` /
+    `seed.integrations.session_bus.get_session_bus` 在 seed-kernel v1.0.25 才提供；
+    此前 pyproject 里是裸 `seed-kernel`（无下限）
+
 ## 1.0.10 (2026-12-29)
 
 - feat(session-tools): 新增 `session_list` / `session_message` / `session_status` / `session_cancel` 四个会话间消息工具
