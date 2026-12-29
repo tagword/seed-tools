@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.12 (2026-12-29)
+
+- fix(deps): `seed-kernel>=1.0.26`（原 `>=1.0.25`）
+  - 1.0.25 的 agent_tools 分层改动会让**没有 tools.json / 只有 acquired.allow 的 agent 丢失
+    bash、file_write 等能力工具**；1.0.26 修复了该回归
+  - 本包依赖下限提到 1.0.26，避免装上带回归的 1.0.25
+
 ## 1.0.11 (2026-12-29)
 
 - fix(deps): 补上 `seed-kernel` 版本下限 `>=1.0.25`
