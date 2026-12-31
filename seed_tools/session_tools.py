@@ -47,6 +47,7 @@ async def session_list(
     project_id: str = "",
     query: str = "",
     limit: int = 30,
+    include_archived: bool = False,
 ) -> str:
     caller = _caller_or_error()
     if not caller:
@@ -60,6 +61,7 @@ async def session_list(
             project_id=str(project_id or ""),
             query=str(query or ""),
             limit=int(limit or 30),
+            include_archived=bool(include_archived),
         )
     except Exception as exc:  # noqa: BLE001
         logger.exception("session_list failed")
@@ -91,8 +93,13 @@ session_list_def = Tool(
             "required": False,
             "description": "Max rows (default 30, max 100)",
         },
+        "include_archived": {
+            "type": "boolean",
+            "required": False,
+            "description": "Include archived sessions (default false)",
+        },
     },
-    returns="JSON: {sessions:[{project_id, project_name, session_id, title, updated_at, message_count, busy, preview}], total}",
+    returns="JSON: {sessions:[{project_id, project_name, session_id, title, updated_at, message_count, busy, preview, context_pct, archived}], total}",
     category="session",
 )
 

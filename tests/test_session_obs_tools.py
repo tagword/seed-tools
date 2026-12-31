@@ -101,3 +101,52 @@ async def test_session_trace_events_and_validation(ledger, as_session):
 
     bad = json.loads(await sot.session_trace("../etc/passwd"))
     assert bad["status"] == "rejected" and bad["error"] == "invalid_call_id"
+
+
+@pytest.mark.asyncio
+async def test_session_inbox_reads_caller_notifications(tmp_path, monkeypatch, as_session):
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    p = inbox / "sess-main.jsonl"
+    p.write_text(
+        "\n".join(json.dumps(r, ensure_ascii=False) for r in [
+            {"ts": "t1", "call_id": "sc-11111111", "status": "done", "rounds": 2, "total_tokens": 100},
+            {"ts": "t2", "call_id": "sc-22222222", "status": "error", "rounds": 1, "total_tokens": 50},
+        ]) + "\n", encoding="utf-8")
+    monkeypatch.setattr(sot, "_inbox_path", lambda agent_id, sid: inbox / f"{sid}.jsonl")
+    as_session("sess-main")
+
+    out = json.loads(await sot.session_inbox())
+    assert out["status"] == "ok" and out["own"] is True and out["total"] == 2
+    assert [i["call_id"] for i in out["items"]] == ["sc-22222222", "sc-11111111"]  # 新的在前
+
+    other = json.loads(await sot.session_inbox("sess-other"))
+    assert other["own"] is False and other["items"] == [] and other["total"] == 0
+
+
+@pytest.mark.asyncio
+async def test_session_archive_forwards_to_bus(as_session):
+    from seed.integrations.session_bus import register_session_bus
+    from seed_tools import session_manage_tools as smt
+
+    class FakeBus:
+        def __init__(self):
+            self.calls = []
+
+        def archive_session(self, **kw):
+            self.calls.append(kw)
+            return {"status": "ok", "session_id": kw["session_id"], "archived": kw["archived"], "found": True}
+
+    bus = FakeBus()
+    register_session_bus(bus)
+    try:
+        as_session("sess-main")
+        out = json.loads(await smt.session_archive("sess-a", archived=True))
+        assert out["status"] == "ok" and out["archived"] is True
+        assert bus.calls[0]["session_id"] == "sess-a" and bus.calls[0]["caller"][2] == "sess-main"
+        out2 = json.loads(await smt.session_archive("sess-a", archived=False))
+        assert out2["archived"] is False
+        bad = json.loads(await smt.session_archive(""))
+        assert bad["error"] == "missing_session_id"
+    finally:
+        register_session_bus(None)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.17 (2026-12-31)
+
+- **feat(session-manage)：新增 `session_archive` 工具**（`session_manage_tools.py`）
+  - 归档 / 取消归档会话（软删除）：`session_archive(session_id, project_id="", archived=True)`
+- **feat(session-list)**：`session_list` 新增 `include_archived=false` 参数（默认隐藏已归档）
+- **feat(session-obs)**：新增 `session_inbox` 工具 —— 读某会话的「调用完成通知」
+  （每次 `session_message` 结束由宿主写一条：call_id / target / status / rounds / total_tokens / reply_preview）
+
 ## 1.0.16 (2026-12-31)
 
 - **feat(session-obs)：新增 `session_usage` / `session_trace` 观测工具**（`session_obs_tools.py`）

@@ -62,6 +62,12 @@ def _trace_path(agent_id: str, call_id: str) -> Path:
     return agent_home(agent_id) / "session_calls" / "traces" / f"{call_id}.jsonl"
 
 
+def _inbox_path(agent_id: str, session_id: str) -> Path:
+    from seed.core.paths import agent_home
+
+    return agent_home(agent_id) / "session_calls" / "inbox" / f"{session_id}.jsonl"
+
+
 def _read_jsonl(path: Path, max_rows: int) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
@@ -172,6 +178,29 @@ async def session_trace(call_id: str, limit: int = 40) -> str:
     })
 
 
+async def session_inbox(session_id: str = "", limit: int = 20) -> str:
+    """读某个会话的「调用完成通知」（session_message 结束时会写一条）。"""
+    agent_id, _pid, own_sid = _ctx()
+    if not agent_id:
+        return _rejected("no_active_chat_ctx")
+    sid = str(session_id or "").strip() or own_sid
+    if not sid:
+        return _rejected("missing_session_id")
+    lim = _clamp(limit, 20, 1, MAX_USAGE_LIMIT)
+
+    rows = _read_jsonl(_inbox_path(agent_id, sid), MAX_USAGE_ROWS)
+    recent = rows[-lim:]
+    recent.reverse()  # 新的在前
+    return _dumps({
+        "status": "ok",
+        "agent_id": agent_id,
+        "session_id": sid,
+        "own": sid == own_sid,
+        "total": len(rows),
+        "items": recent,
+    })
+
+
 session_usage_def = Tool(
     name="session_usage",
     description=(
@@ -217,5 +246,30 @@ session_trace_def = Tool(
         },
     },
     returns="JSON: {status:'ok', call_id, exists, total, truncated, events:[{ts,type,...}]}",
+    category="session",
+)
+
+session_inbox_def = Tool(
+    name="session_inbox",
+    description=(
+        "Read a session's call-completion notifications: every finished session_message "
+        "call writes a row (call_id, target, status, rounds, total_tokens, duration_ms, "
+        "reply_preview) into the caller session's inbox. Default = this session; use it "
+        "to pick up results of calls you started earlier (then session_status(call_id) / "
+        "session_trace(call_id) for the full result and trace)."
+    ),
+    parameters={
+        "session_id": {
+            "type": "string",
+            "required": False,
+            "description": "Session whose inbox to read; '' = this session",
+        },
+        "limit": {
+            "type": "integer",
+            "required": False,
+            "description": "Max items returned (default 20, 1..100)",
+        },
+    },
+    returns="JSON: {status:'ok', agent_id, session_id, own, total, items:[{ts, call_id, target, status, rounds, total_tokens, duration_ms, error, reply_preview}]}",
     category="session",
 )
