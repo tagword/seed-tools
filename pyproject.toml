@@ -1,12 +1,12 @@
 [project]
 name = "seed-toolbox"
-version = "1.0.17"
+version = "1.0.18"
 description = "Builtin LLM-callable tools for the Seed kernel (depends on seed only; hosts like CodeAgent consume this package)"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Seed Contributors" }]
 dependencies = [
-    "seed-kernel>=1.0.29",
+    "seed-kernel>=1.0.31",
     "seed-model-providers>=1.0.0",
 ]
 

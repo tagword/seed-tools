@@ -64,11 +64,10 @@ def _ctx() -> tuple[str, str, str]:
 
 
 def _state_root(agent_id: str, project_id: str = "") -> Path:
-    """项目级状态目录：agents/<id>/projects-data/<pid>/state（未分类 → __unassigned__）。"""
-    from seed.core.paths import agent_home
+    """项目级状态目录：agents/<id>/projects-data/<pid>/state（单一来源见 seed.core.project_state）。"""
+    from seed.core.project_state import state_root
 
-    pid = str(project_id or "").strip() or UNASSIGNED_DIR
-    return agent_home(agent_id) / "projects-data" / pid / "state"
+    return state_root(agent_id, project_id)
 
 
 def _now_iso() -> str:

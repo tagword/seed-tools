@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.18 (2026-12-31)
+
+- **refactor(state_tools)：`_state_root` 委派给 `seed.core.project_state.state_root`**（路径公式单一来源）
+- 依赖下限 `seed-kernel>=1.0.31`；`__version__` 与 pyproject 对齐
+
 ## 1.0.17 (2026-12-31)
 
 - **feat(session-manage)：新增 `session_archive` 工具**（`session_manage_tools.py`）
