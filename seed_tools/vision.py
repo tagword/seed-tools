@@ -76,7 +76,7 @@ def _call_vision_llm(paths: List[tuple[str, Path]], prompt: str) -> tuple[str, O
 
     try:
         preset = resolve_capability_preset(
-            "supports_vision",
+            "vision",
             "CODEAGENT_VISION_PRESET_ID",
             get_active_vision_preset,
             "vision",
@@ -202,7 +202,7 @@ def _accumulate_vision_usage(usage: dict[str, Any]) -> None:
 
         try:
             preset = resolve_capability_preset(
-                "supports_vision",
+                "vision",
                 "CODEAGENT_VISION_PRESET_ID",
                 get_active_vision_preset,
                 "vision",

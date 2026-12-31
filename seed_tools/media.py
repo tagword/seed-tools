@@ -231,7 +231,7 @@ async def audio_transcribe(
         from seed_tools._preset_helpers import resolve_capability_preset
 
         preset = resolve_capability_preset(
-            "supports_audio",
+            "audio",
             "CODEAGENT_AUDIO_PRESET_ID",
             get_active_audio_preset,
             "audio transcription",
@@ -298,7 +298,7 @@ async def video_analyze(
                 from seed_tools._preset_helpers import resolve_capability_preset
 
                 apreset = resolve_capability_preset(
-                    "supports_audio",
+                    "audio",
                     "CODEAGENT_AUDIO_PRESET_ID",
                     get_active_audio_preset,
                     "audio transcription",

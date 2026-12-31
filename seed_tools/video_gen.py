@@ -79,7 +79,7 @@ async def video_generate(
         from seed_tools._preset_helpers import resolve_capability_preset
 
         preset = resolve_capability_preset(
-            "supports_video_gen",
+            "video_gen",
             "CODEAGENT_VIDEO_GEN_PRESET_ID",
             get_active_video_gen_preset,
             "video generation",

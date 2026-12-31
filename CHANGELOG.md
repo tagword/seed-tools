@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **feat(presets)：能力判定支持多能力 `capabilities` 列表 + 默认槽位兜底**
+  - `resolve_capability_preset` 新增第 3 级兜底：`config/default_presets.json` 的对应能力槽位
+    （配置页「默认模型」行写入）；优先级仍为 活动上下文 → 环境变量 → 默认槽位 → 唯一匹配 preset
+  - 能力判定优先 `capabilities` 列表，回退 `supports_*` 布尔；调用方改传能力名（`image` / `vision` …）
+  - 测试：`tests/test_preset_helpers.py`（5 例）
+
 ## 1.0.12 (2026-12-29)
 
 - fix(deps): `seed-kernel>=1.0.26`（原 `>=1.0.25`）

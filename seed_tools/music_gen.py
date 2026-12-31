@@ -68,7 +68,7 @@ async def music_generate(
         from seed_tools._preset_helpers import resolve_capability_preset
 
         preset = resolve_capability_preset(
-            "supports_music",
+            "music",
             "CODEAGENT_MUSIC_GEN_PRESET_ID",
             get_active_music_preset,
             "music generation",

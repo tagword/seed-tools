@@ -99,7 +99,7 @@ async def image_generate(
         from seed_tools._preset_helpers import resolve_capability_preset
 
         preset = resolve_capability_preset(
-            "supports_image_gen",
+            "image",
             "CODEAGENT_IMAGE_GEN_PRESET_ID",
             get_active_image_gen_preset,
             "image generation",
