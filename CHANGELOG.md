@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.19 (2026-12-31)
+
+- **feat(state_tools)：三个工具加 `scope` 参数，补齐「项目内 agent 工作状态」写入**
+  - `scope='project'`（默认）：原行为，项目共享会话分片
+  - `scope='agent'`：`<project_root>/.codeagent/<agent_id>/state.md`，本 agent 在本项目的工作状态；
+    `state_write` 覆写前把旧内容归档到 `state_history/`，`state_read`/`state_list` 可读任意 agent（`agent_id` 参数）
+  - 依赖下限 `seed-kernel>=1.0.32`
+
 ## 1.0.18 (2026-12-31)
 
 - **refactor(state_tools)：`_state_root` 委派给 `seed.core.project_state.state_root`**（路径公式单一来源）

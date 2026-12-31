@@ -158,7 +158,50 @@ def _rebuild_index(root: Path, agent_id: str) -> None:
 # ── state_write ──
 
 
-async def state_write(content: str, note: str = "") -> str:
+def _agent_history_dir(path: Path) -> Path:
+    return path.parent / "state_history"
+
+
+def _write_agent_state(agent_id: str, pid: str, text: str, note_s: str = "") -> str:
+    """第二层：项目内该 agent 的工作状态 ``<project_root>/.codeagent/<aid>/state.md``。"""
+    from seed.core.project_state import agent_state_path, safe_agent_id
+
+    aid = safe_agent_id(agent_id)
+    if not aid:
+        return _rejected("invalid_agent_id", agent_id=agent_id)
+    path = agent_state_path(aid, pid)
+    archived_to = ""
+    try:
+        prev = path.read_text(encoding="utf-8") if path.is_file() else None
+        if prev is not None and prev.strip() != text:
+            hdir = _agent_history_dir(path)
+            hdir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
+            hpath = hdir / f"{ts}.md"
+            _atomic_write(hpath, prev)
+            _prune_history(hdir)
+            archived_to = str(hpath)
+        _atomic_write(path, text)
+    except OSError as exc:  # noqa: BLE001
+        logger.exception("agent state write failed")
+        return _rejected(f"write_failed: {exc}")
+    hdir = _agent_history_dir(path)
+    return _dumps(
+        {
+            "status": "ok",
+            "scope": "agent",
+            "agent_id": aid,
+            "project_id": pid,
+            "path": str(path),
+            "chars": len(text),
+            "note": note_s,
+            "archived_to": archived_to,
+            "history_count": len(list(hdir.glob("*.md"))) if hdir.is_dir() else 0,
+        }
+    )
+
+
+async def state_write(content: str, note: str = "", scope: str = "project") -> str:
     agent_id, pid, sid = _ctx()
     if not agent_id or not sid:
         return _rejected("no_active_chat_ctx")
@@ -172,6 +215,11 @@ async def state_write(content: str, note: str = "") -> str:
     if len(text) > MAX_STATE_CHARS:
         return _rejected("content_too_long", detail=f"len={len(text)} > {MAX_STATE_CHARS}")
     note_s = str(note or "").strip()[:MAX_NOTE_CHARS]
+    scope = (scope or "project").strip()
+    if scope == "agent":
+        return _write_agent_state(agent_id, pid, text, note_s)
+    if scope != "project":
+        return _rejected("invalid_scope", scope=scope)
 
     root = _state_root(agent_id, pid)
     path = _shard_path(root, sid)
@@ -215,17 +263,41 @@ async def state_write(content: str, note: str = "") -> str:
 # ── state_read ──
 
 
-async def state_read(session_id: str = "") -> str:
-    agent_id, pid, own_sid = _ctx()
-    if not agent_id:
+async def state_read(session_id: str = "", scope: str = "project", agent_id: str = "") -> str:
+    ctx_agent, pid, own_sid = _ctx()
+    if not ctx_agent:
         return _rejected("no_active_chat_ctx")
     if pid and not PROJECT_ID_RE.match(pid):
         return _rejected("invalid_project_id", project_id=pid)
+    scope = (scope or "project").strip()
+    if scope == "agent":
+        from seed.core.project_state import agent_state_path, read_agent_state, safe_agent_id
+
+        target_aid = safe_agent_id(agent_id) or safe_agent_id(ctx_agent)
+        if not target_aid:
+            return _rejected("invalid_agent_id", agent_id=agent_id)
+        path = agent_state_path(target_aid, pid)
+        content = read_agent_state(target_aid, pid)
+        return _dumps(
+            {
+                "status": "ok",
+                "scope": "agent",
+                "exists": path.is_file(),
+                "agent_id": target_aid,
+                "project_id": pid,
+                "own": target_aid == ctx_agent,
+                "path": str(path),
+                "content": content,
+                "chars": len(content),
+            }
+        )
+    if scope != "project":
+        return _rejected("invalid_scope", scope=scope)
     target = str(session_id or "").strip() or own_sid
     if not target or not SESSION_ID_RE.match(target):
         return _rejected("invalid_session_id", session_id=target)
 
-    root = _state_root(agent_id, pid)
+    root = _state_root(ctx_agent, pid)
     path = _shard_path(root, target)
     if not path.is_file():
         return _dumps(
@@ -265,7 +337,7 @@ async def state_read(session_id: str = "") -> str:
 # ── state_list ──
 
 
-async def state_list(limit: int = 30) -> str:
+async def state_list(limit: int = 30, scope: str = "project") -> str:
     agent_id, pid, own_sid = _ctx()
     if not agent_id:
         return _rejected("no_active_chat_ctx")
@@ -275,6 +347,24 @@ async def state_list(limit: int = 30) -> str:
         lim = max(1, min(int(limit or 30), MAX_LIST_ROWS))
     except (TypeError, ValueError):
         lim = 30
+    scope = (scope or "project").strip()
+    if scope == "agent":
+        from seed.core.project_state import list_agent_states, project_root
+
+        rows_a = list_agent_states(agent_id, pid)
+        return _dumps(
+            {
+                "status": "ok",
+                "scope": "agent",
+                "agent_id": agent_id,
+                "project_id": pid,
+                "project_root": str(project_root(agent_id, pid)),
+                "total": len(rows_a),
+                "agents": rows_a[:lim],
+            }
+        )
+    if scope != "project":
+        return _rejected("invalid_scope", scope=scope)
     root = _state_root(agent_id, pid)
     rows: list[dict[str, Any]] = []
     sdir = root / "sessions"
@@ -330,8 +420,17 @@ state_write_def = Tool(
             "required": False,
             "description": "Optional short summary line shown in the index (<=200 chars)",
         },
+        "scope": {
+            "type": "string",
+            "required": False,
+            "description": (
+                "'project' (default): 本项目共享的会话分片（state_write 只能写自己会话的分片）；"
+                "'agent': 本项目内 **本 agent 自己的工作状态** <project_root>/.codeagent/<agent_id>/state.md"
+                "，多 agent 同项目协作时各写各的互不覆盖（旧内容自动归档到 state_history/）"
+            ),
+        },
     },
-    returns="JSON: {status:'ok', session_id, path, chars, archived_to, history_count} | {status:'rejected', error}",
+    returns="JSON: {status:'ok', scope, [session_id|agent_id], path, chars, archived_to, history_count} | {status:'rejected', error}",
     category="state",
 )
 
@@ -347,10 +446,24 @@ state_read_def = Tool(
         "session_id": {
             "type": "string",
             "required": False,
-            "description": "Session whose shard to read; '' = this session's own shard",
+            "description": "Session whose shard to read (scope='project'); '' = this session's own shard",
+        },
+        "scope": {
+            "type": "string",
+            "required": False,
+            "description": (
+                "'project' (default): 项目共享会话分片；"
+                "'agent': 项目内某 agent 的工作状态 <project_root>/.codeagent/<agent_id>/state.md"
+                "（配 agent_id 可读其它 agent 的，默认自己）"
+            ),
+        },
+        "agent_id": {
+            "type": "string",
+            "required": False,
+            "description": "scope='agent' 时要读哪个 agent 的 state.md；'' = 当前 agent",
         },
     },
-    returns="JSON: {status:'ok', exists, session_id, own, content, chars, updated_at, history_count}",
+    returns="JSON: {status:'ok', scope, exists, [session_id|agent_id], own, content, chars, ...}",
     category="state",
 )
 
@@ -367,7 +480,15 @@ state_list_def = Tool(
             "required": False,
             "description": "Max rows (default 30, 1..100)",
         },
+        "scope": {
+            "type": "string",
+            "required": False,
+            "description": (
+                "'project' (default): 本项目所有会话的状态分片；"
+                "'agent': 项目内各 agent 的工作状态 state.md 列表（agent_id/chars/updated_at）"
+            ),
+        },
     },
-    returns="JSON: {status:'ok', agent_id, own_session_id, index_path, total, sessions:[{session_id, own, updated_at, chars, note}]}",
+    returns="JSON: {status:'ok', scope, [sessions|agents], total, ...}",
     category="state",
 )

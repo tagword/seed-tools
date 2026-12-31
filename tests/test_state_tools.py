@@ -121,3 +121,53 @@ async def test_state_is_scoped_per_project(state_root, as_session):
     await stt.state_write("未分类状态")
     assert (state_root / "__unassigned__" / "sessions" / "sess-u.md").is_file()
     assert json.loads(await stt.state_list())["project_id"] == ""
+
+
+@pytest.fixture
+def project_root(tmp_path, monkeypatch):
+    monkeypatch.setattr("seed.core.proj_reg.resolve_project_path", lambda aid, pid: str(tmp_path))
+    return tmp_path
+
+
+@pytest.mark.asyncio
+async def test_agent_scope_write_read_list(project_root, as_session):
+    as_session("sess-a")
+    out = json.loads(await stt.state_write("agent 工作状态", scope="agent"))
+    assert out["status"] == "ok" and out["scope"] == "agent" and out["agent_id"] == "default"
+    p = project_root / ".codeagent" / "default" / "state.md"
+    assert p.read_text(encoding="utf-8") == "agent 工作状态"
+
+    got = json.loads(await stt.state_read(scope="agent"))
+    assert got["exists"] is True and got["content"] == "agent 工作状态"
+
+    out2 = json.loads(await stt.state_write("agent 工作状态 v2", scope="agent"))
+    assert out2["archived_to"] and out2["history_count"] == 1
+    assert p.read_text(encoding="utf-8") == "agent 工作状态 v2"
+
+    lst = json.loads(await stt.state_list(scope="agent"))
+    assert lst["total"] == 1 and lst["agents"][0]["agent_id"] == "default"
+
+
+@pytest.mark.asyncio
+async def test_agent_scope_isolated_per_agent(project_root, as_session):
+    as_session("sess-a")
+    await stt.state_write("default 的工作状态", scope="agent")
+    set_active_chat_ctx("agent0", "proj-a", "sess-b")
+    await stt.state_write("agent0 的工作状态", scope="agent")
+    assert (project_root / ".codeagent" / "agent0" / "state.md").read_text(encoding="utf-8") == "agent0 的工作状态"
+    assert (project_root / ".codeagent" / "default" / "state.md").read_text(encoding="utf-8") == "default 的工作状态"
+
+    got = json.loads(await stt.state_read(scope="agent", agent_id="default"))
+    assert got["content"] == "default 的工作状态" and got["own"] is False
+    lst = json.loads(await stt.state_list(scope="agent"))
+    assert lst["total"] == 2
+
+
+@pytest.mark.asyncio
+async def test_agent_scope_rejects_bad_agent_id(project_root, as_session):
+    as_session("sess-a")
+    out = json.loads(await stt.state_write("x", scope="agent"))
+    assert out["status"] == "ok"
+    bad = json.loads(await stt.state_read(scope="agent", agent_id="../evil"))
+    # 非法 agent_id 不是拒绝，而是回退到当前 agent（安全：绝不写到目录外）
+    assert bad["agent_id"] == "default"
