@@ -70,6 +70,14 @@ from seed_tools.session_tools import (
     session_status_def,
 )
 from seed_tools.git import git_handler
+from seed_tools.state_tools import (
+    state_list,
+    state_list_def,
+    state_read,
+    state_read_def,
+    state_write,
+    state_write_def,
+)
 from seed_tools.a2a import a2a_def, a2a_tool
 from seed_tools.vision import (
     vision_analyze,
@@ -238,6 +246,11 @@ def setup_builtin_tools():
     registry.register(session_message_def, session_message)
     registry.register(session_status_def, session_status)
     registry.register(session_cancel_def, session_cancel)
+
+    # Session state shards (per-session ownership + history)
+    registry.register(state_write_def, state_write)
+    registry.register(state_read_def, state_read)
+    registry.register(state_list_def, state_list)
     
     # Browser tools
     registry.register(browser_status_def, browser_status)

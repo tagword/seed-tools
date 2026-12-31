@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.15 (2026-12-31)
+
+- **feat(state-tools)：新增 `state_write` / `state_read` / `state_list`（按项目共享 + 按会话分片）**
+  - 存放 `agents/<id>/projects-data/<pid>/state/`：`sessions/<sid>.md` + `.json`、`history/<sid>/<ts>.md`、`index.md`
+  - 分片归属由 chat ctx 的 session_id 决定（写不到别人的分片）；写盘 `tmp + os.replace` 原子替换
+  - 旧内容自动归档（保留最近 20 份）；作用域是**项目**，不同项目互相隔离
+- **feat(session_message)：新增 `idempotency_key` / `result_contract` 参数**（透传 session bus）
+  - 依赖下限 `seed-kernel>=1.0.29`
+
 ## 1.0.14 (2026-12-31)
 
 - **feat(session-tools)：新增 `project_create` / `session_create` 两个工具**

@@ -204,6 +204,8 @@ async def session_message(
     max_tool_rounds: int = 12,
     on_timeout: str = "keep",
     busy_policy: str = "reject",
+    idempotency_key: str = "",
+    result_contract: str = "default",
 ) -> str:
     caller = _caller_or_error()
     if not caller:
@@ -221,6 +223,8 @@ async def session_message(
             max_tool_rounds=int(max_tool_rounds),
             on_timeout=str(on_timeout or "keep").strip().lower(),
             busy_policy=str(busy_policy or "reject").strip().lower(),
+            idempotency_key=str(idempotency_key or ""),
+            result_contract=str(result_contract or "default"),
         )
     except Exception as exc:  # noqa: BLE001
         logger.exception("session_message failed")
@@ -238,6 +242,11 @@ session_message_def = Tool(
         "Returns JSON with status (done|error|timeout|cancelled|busy|rejected), "
         "reply (target's final answer, <=8000 chars), error, tools_used, rounds, "
         "usage (tokens), duration_ms, incomplete flag, and call_id. "
+        "With result_contract='default' the target is asked to end its reply with a "
+        "```json block {files_changed, verified, artifacts, unfinished}; it is parsed "
+        "back into `structured` (+ contract_ok / contract_error). "
+        "Pass idempotency_key to make retries safe: the same key never runs the target "
+        "twice — it re-waits/returns the existing call (idempotent_replay=true). "
         "If status=timeout, the call_id can be passed to session_status to keep "
         "waiting / fetch the result later, or to session_cancel to stop it. "
         "Use it only when the target's existing context matters; for a fresh "
@@ -279,8 +288,27 @@ session_message_def = Tool(
             "required": False,
             "description": "v1 only 'reject': target busy -> status=busy",
         },
+        "idempotency_key": {
+            "type": "string",
+            "required": False,
+            "description": (
+                "Optional key (<=128 chars, [A-Za-z0-9_.:-]). Same key + same target = "
+                "never runs the target twice: replays/waits the existing call "
+                "(idempotent_replay=true); same key + different target -> rejected "
+                "(idempotency_conflict)."
+            ),
+        },
+        "result_contract": {
+            "type": "string",
+            "required": False,
+            "description": (
+                "'default' (default): ask the target to end its reply with a ```json "
+                "block {files_changed, verified, artifacts, unfinished} and parse it into "
+                "`structured` (contract_ok / contract_error reported); 'none': plain text only."
+            ),
+        },
     },
-    returns="JSON: {call_id, status, incomplete, target, caller, reply, truncated, error, tools_used, rounds, usage, duration_ms, progress}",
+    returns="JSON: {call_id, status, incomplete, target, caller, reply, truncated, structured, contract_ok, contract_error, idempotent_replay, error, tools_used, rounds, usage, duration_ms, progress}",
     category="session",
 )
 

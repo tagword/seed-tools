@@ -19,6 +19,7 @@ This package provides a comprehensive set of tools that LLM agents can use to in
 | **Project** | todo_tool, wbs_draft |
 | **Memory** | memory_search, self_reflect |
 | **Session** | session_list, session_message, session_status, session_cancel, project_create, session_create |
+| **Session state** | state_write, state_read, state_list (per-project, sharded per session, with history) |
 | **Cron** | seed_cron_path, seed_cron_reload, seed_cron_apply |
 | **Misc** | echo, calculate, counter, whoami, tool_search_tool, hub_send, notebook_edit_tool |
 

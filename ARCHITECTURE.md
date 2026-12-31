@@ -99,6 +99,7 @@ setup_builtin_tools(registry)  # 注册所有内置工具
 | **记忆** | memory_search, self_reflect | 长期记忆 |
 | **MCP** | mcp_call, mcp_skill, mcp_list_skills | MCP 扩展协议 |
 | **会话间** | session_list, session_message, session_status, session_cancel, project_create, session_create | 跨会话列目录/建项目·建会话/发消息/续等状态/取消（同步拿到目标会话结果） |
+| **会话状态** | state_write, state_read, state_list | 按项目共享 + 按会话分片的状态存储（history 归档 + index），替代覆写单文件 state.md |
 | **定时** | seed_cron_path, seed_cron_reload, seed_cron_apply | 定时任务管理 |
 | **杂项** | echo, calculate, counter, whoami, tool_search | 通用工具 |
 
