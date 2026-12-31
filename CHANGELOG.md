@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.14 (2026-12-31)
+
+- **feat(session-tools)：新增 `project_create` / `session_create` 两个工具**
+  - `project_create(name, path="")`：新建项目（非空、≤120 字），返回 project_id
+  - `session_create(project_id="", title="")`：新建空会话，返回 session_id；
+    不传 project_id 默认落调用方所在项目，`__unassigned__` 显式未分类，
+    project_id 不存在 → `rejected / project_not_found`
+  - 依赖下限 `seed-kernel>=1.0.28`（SessionBus Protocol 新增 create_project / create_session）
+
 ## 1.0.13 (2026-12-31)
 
 - **feat(presets)：能力判定支持多能力 `capabilities` 列表 + 默认槽位兜底**

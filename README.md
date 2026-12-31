@@ -18,7 +18,7 @@ This package provides a comprehensive set of tools that LLM agents can use to in
 | **DevOps** | deploy, deps_check, api_docs, diagram, scaffold, pipeline |
 | **Project** | todo_tool, wbs_draft |
 | **Memory** | memory_search, self_reflect |
-| **Session** | session_list, session_message, session_status, session_cancel |
+| **Session** | session_list, session_message, session_status, session_cancel, project_create, session_create |
 | **Cron** | seed_cron_path, seed_cron_reload, seed_cron_apply |
 | **Misc** | echo, calculate, counter, whoami, tool_search_tool, hub_send, notebook_edit_tool |
 

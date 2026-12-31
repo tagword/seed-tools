@@ -97,6 +97,102 @@ session_list_def = Tool(
 )
 
 
+# ── project_create ──
+
+
+async def project_create(name: str, path: str = "") -> str:
+    caller = _caller_or_error()
+    if not caller:
+        return _rejected("no_active_chat_ctx")
+    bus = _bus_or_error()
+    if bus is None:
+        return _rejected("session_bus_unavailable")
+    try:
+        res = bus.create_project(
+            caller=caller,
+            name=str(name or ""),
+            path=str(path or ""),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("project_create failed")
+        return _dumps({"status": "error", "error": f"project_create_failed: {exc}"})
+    return _dumps(res if isinstance(res, dict) else {"status": "error", "error": "bad_bus_result"})
+
+
+project_create_def = Tool(
+    name="project_create",
+    description=(
+        "Create a new project (owned by this agent) and return its project_id, so a new "
+        "session can be created in it (session_create) and messaged (session_message). "
+        "Use it when the work belongs to a project that does not exist yet. "
+        "Call session_list first (it returns project_id/project_name for each session) "
+        "so you reuse an existing project instead of creating duplicates."
+    ),
+    parameters={
+        "name": {
+            "type": "string",
+            "required": True,
+            "description": "Project display name (non-empty, <=120 chars)",
+        },
+        "path": {
+            "type": "string",
+            "required": False,
+            "description": "Optional workspace directory path; empty = per-project default workspace",
+        },
+    },
+    returns="JSON: {status:'ok', project:{id, name, path, created_at, updated_at}} | {status:'rejected', error}",
+    category="session",
+)
+
+
+# ── session_create ──
+
+
+async def session_create(project_id: str = "", title: str = "") -> str:
+    caller = _caller_or_error()
+    if not caller:
+        return _rejected("no_active_chat_ctx")
+    bus = _bus_or_error()
+    if bus is None:
+        return _rejected("session_bus_unavailable")
+    try:
+        res = bus.create_session(
+            caller=caller,
+            project_id=str(project_id or ""),
+            title=str(title or ""),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("session_create failed")
+        return _dumps({"status": "error", "error": f"session_create_failed: {exc}"})
+    return _dumps(res if isinstance(res, dict) else {"status": "error", "error": "bad_bus_result"})
+
+
+session_create_def = Tool(
+    name="session_create",
+    description=(
+        "Create a new empty chat session (same agent) and return its session_id, so it can "
+        "be targeted by session_message. project_id: '' = same project as the caller "
+        "(or unassigned if the caller is unassigned); '__unassigned__' = explicitly "
+        "unassigned; otherwise an existing project id (see project_create / session_list). "
+        "The new session shows up in session_list under that project."
+    ),
+    parameters={
+        "project_id": {
+            "type": "string",
+            "required": False,
+            "description": "Target project id; '' = caller's project; '__unassigned__' = unassigned",
+        },
+        "title": {
+            "type": "string",
+            "required": False,
+            "description": "Optional display title for the session (<=80 chars)",
+        },
+    },
+    returns="JSON: {status:'ok', session_id, project_id, project_name, title, agent_id} | {status:'rejected', error}",
+    category="session",
+)
+
+
 # ── session_message ──
 
 

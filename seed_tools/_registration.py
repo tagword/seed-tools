@@ -56,8 +56,12 @@ from seed_tools.team import (
     parallel, parallel_tool_def,
 )
 from seed_tools.session_tools import (
+    project_create,
+    project_create_def,
     session_cancel,
     session_cancel_def,
+    session_create,
+    session_create_def,
     session_list,
     session_list_def,
     session_message,
@@ -229,6 +233,8 @@ def setup_builtin_tools():
 
     # Session-level messaging (host-injected session bus)
     registry.register(session_list_def, session_list)
+    registry.register(project_create_def, project_create)
+    registry.register(session_create_def, session_create)
     registry.register(session_message_def, session_message)
     registry.register(session_status_def, session_status)
     registry.register(session_cancel_def, session_cancel)
