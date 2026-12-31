@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.13 (2026-12-31)
 
 - **feat(presets)：能力判定支持多能力 `capabilities` 列表 + 默认槽位兜底**
   - `resolve_capability_preset` 新增第 3 级兜底：`config/default_presets.json` 的对应能力槽位
