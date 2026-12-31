@@ -17,24 +17,38 @@ def todo_handler(
     accesses the current conversation's todos; scope='project' accesses
     todos from all sessions in this project."""
     try:
-        from seed.core.proj_todos import create_todo, delete_todo, list_todos, update_todo
-        from seed.core.agent_context import active_episodic_project_id, get_active_llm_session
+        from seed.core.proj_todos import (
+            UNASSIGNED_PROJECT_ID,
+            create_todo,
+            delete_todo,
+            list_todos,
+            update_todo,
+        )
+        from seed.core.agent_context import (
+            active_episodic_project_id,
+            get_active_chat_ctx,
+            get_active_llm_session,
+        )
 
         aid = agent_id_default()
-        pid = active_episodic_project_id()
-        if not pid:
-            return "错误：当前会话未关联项目，无法管理待办事项。请先选择一个或新建一个项目。"
+        current_sid = ""
+        pid = ""
+        ctx = get_active_chat_ctx()
+        if ctx:
+            aid = ctx[0] or aid
+            pid = ctx[1] or ""
+            current_sid = ctx[2] or ""
+        else:
+            pid = active_episodic_project_id() or ""
+            current_sid = get_active_llm_session() or ""
+            if "::" in current_sid:
+                current_sid = current_sid.split("::", 1)[-1]
+        # 未分类会话（pid 为空）也允许用 todo：落到 __unassigned__ 桶，与 state 工具口径一致
+        pid = (pid or "").strip() or UNASSIGNED_PROJECT_ID
 
         sc = (scope or "").strip().lower()
         if sc not in ("session", "project"):
             return "错误：scope 参数只能是 session（当前会话）或 project（项目全部）。"
-
-        # Get current session ID — used for session-scoped operations
-        current_sid = get_active_llm_session() or ""
-        # server.py stores compound key "agent_id::session_id" via
-        # set_active_llm_session(mkey).  Extract the raw session_id.
-        if "::" in current_sid:
-            current_sid = current_sid.split("::", 1)[-1]
 
         op = (operation or "").strip().lower()
         if op == "create":

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.20 (2026-12-31)
+
+- **fix(todo)：未分类会话（project_id 为空）不再报「当前会话未关联项目」**
+  - 项目/会话改从 chat ctx（`get_active_chat_ctx`）取，回退 episodic/llm session
+  - 空 project_id 归到 `__unassigned__` 桶，与 state 工具口径一致
+  - 依赖下限 `seed-kernel>=1.0.33`
+
 ## 1.0.19 (2026-12-31)
 
 - **feat(state_tools)：三个工具加 `scope` 参数，补齐「项目内 agent 工作状态」写入**
