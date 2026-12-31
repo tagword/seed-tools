@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.16 (2026-12-31)
+
+- **feat(session-obs)：新增 `session_usage` / `session_trace` 观测工具**（`session_obs_tools.py`）
+  - `session_usage(session_id="", limit=20)`：按目标会话聚合 `session_calls/runs.jsonl`——
+    调用次数 / 总 token / 总轮次 / 总耗时 / 状态分布 + 最近明细（新的在前）
+  - `session_trace(call_id, limit=40)`：读 `session_calls/traces/<call_id>.jsonl` 的过程事件
+  - call_id 做正则校验（`sc-<alnum>`），防止路径穿越；只读，agent 取自当前 chat ctx
+
 ## 1.0.15 (2026-12-31)
 
 - **feat(state-tools)：新增 `state_write` / `state_read` / `state_list`（按项目共享 + 按会话分片）**

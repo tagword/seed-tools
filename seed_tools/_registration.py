@@ -78,6 +78,12 @@ from seed_tools.state_tools import (
     state_write,
     state_write_def,
 )
+from seed_tools.session_obs_tools import (
+    session_trace,
+    session_trace_def,
+    session_usage,
+    session_usage_def,
+)
 from seed_tools.a2a import a2a_def, a2a_tool
 from seed_tools.vision import (
     vision_analyze,
@@ -251,6 +257,8 @@ def setup_builtin_tools():
     registry.register(state_write_def, state_write)
     registry.register(state_read_def, state_read)
     registry.register(state_list_def, state_list)
+    registry.register(session_usage_def, session_usage)
+    registry.register(session_trace_def, session_trace)
     
     # Browser tools
     registry.register(browser_status_def, browser_status)
